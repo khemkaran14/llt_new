@@ -185,6 +185,9 @@
 .bd-modal[hidden] { display: none; }
 .bd-modal-box { background: var(--surface); color: var(--text); border-radius: 16px; padding: 22px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
 .bd-modal-box h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.bd-modal-box .field input { display: block; width: 100%; height: 46px; padding: 0 12px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.bd-modal-box .field input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.bd-modal-box .field label { display: block; font-weight: 600; margin-bottom: 6px; }
 .bd-status { font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
 .bd-status.err { color: #b42318; }
 .bd-hidden-render { position: fixed; left: -10000px; top: 0; }

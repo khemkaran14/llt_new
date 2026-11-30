@@ -277,6 +277,13 @@ bash /root/livelifetricks/deploy/setup-server.sh
 
 It creates the settings file (printing a new admin password once), installs and starts the `llt-api` service, adds the nginx line, and checks that `/blog/`, `/api` and `/admin` answer. It is safe to run again.
 
+**Switch on payments** (premium biodata ₹20, invitations ₹29). Until this is done, premium designs show "can't be bought right now" and the admin overview shows a red "Payments: not set up" bar.
+
+1. Fill in `ownerName`, `postalAddress` and `phone` in `site.config.json` and deploy. Razorpay checks the contact, terms (`/terms-and-conditions/`) and refund (`/refund-policy/`) pages when it reviews your account.
+2. Sign up at razorpay.com and complete KYC (PAN, bank account, website URL).
+3. On the VPS run `bash /root/livelifetricks/deploy/set-razorpay-keys.sh` and paste your **test** keys. It checks them with Razorpay, saves them and restarts the server. Buy a premium design with UPI ID `success@razorpay`.
+4. When Razorpay activates your account, run the script again with your **live** keys (`rzp_live_…`). Add the webhook URL `https://livelifetricks.com/api/biodata/webhook` (event `payment.captured`) and give the script its secret.
+
 **Test locally** (fake payments, no Razorpay needed):
 
 ```bash

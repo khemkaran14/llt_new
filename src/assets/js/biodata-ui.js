@@ -277,6 +277,7 @@
       var t = tpl();
       $('m-text').textContent = t.tier === 'premium' ? 'Enter your email, then pay ' + RS() + ' securely with UPI, card or net banking.' : 'Enter your email to download your ' + M.noun + ' for free.';
       $('m-submit').textContent = t.tier === 'premium' ? 'Continue to pay ' + RS() : 'Continue';
+      if ($('m-terms')) $('m-terms').hidden = t.tier !== 'premium';
       $('m-email').value = store.get('email') || ($('b-email') ? $('b-email').value : '') || '';
       $('m-status').textContent = '';
       m.hidden = false;
@@ -319,6 +320,13 @@
     var t = tpl();
     var o = state.order;
     if (o && o.tplId === t.id && o.token) return Promise.resolve(o);
+    // Tell buyers straight away if paid downloads aren't switched on, instead of after they type an email
+    if (t.tier === 'premium' && state.config && !state.config.payments) {
+      return Promise.reject(new Error('Premium designs can\'t be bought right now. Please try again later, or choose any FREE design.'));
+    }
+    if (t.tier === 'premium' && state.configFailed) {
+      return Promise.reject(new Error('Payments are temporarily unavailable. Please try again in a few minutes, or choose a FREE design.'));
+    }
     return askEmail().then(function (who) {
       if (!who) throw new Error('');
       status(t.tier === 'premium' ? 'Opening secure payment…' : 'Preparing your download…');
@@ -403,5 +411,5 @@
     state.config = c;
     var p = c.prices && c.prices[M.product];
     if (p && p !== M.price) { M.price = p; gallery(); if (state.tplId) preview(); }
-  }, function () { /* offline: downloads will show the error */ });
+  }, function () { state.configFailed = true; /* server unreachable: premium downloads explain this */ });
 })();

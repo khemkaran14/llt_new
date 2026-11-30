@@ -46,6 +46,13 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   /* Overview */
+  .paybar { border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: .92rem; border: 1px solid var(--line); background: var(--card); }
+  .paybar b { margin-right: 6px; }
+  .paybar.live { border-color: #16a34a; background: #f0fdf4; color: #14532d; }
+  .paybar.test { border-color: #d97706; background: #fffbeb; color: #78350f; }
+  .paybar.off { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
+  @media (prefers-color-scheme: dark) { .paybar.live { background: #052e16; color: #bbf7d0; } .paybar.test { background: #3a2c10; color: #fde68a; } .paybar.off { background: #3b0d0d; color: #fecaca; } }
+  .paybar code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 6px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .kpi .k { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
   .kpi .v { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -147,6 +154,7 @@
     <!-- Overview -->
     <section data-panel="overview">
       <div class="top"><h1>Overview</h1><div class="row"><select id="ov-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select><button class="refresh">Refresh</button></div></div>
+      <div class="paybar" id="pay-status" hidden></div>
       <div class="kpis" id="kpis"></div>
       <div class="grid2">
         <div class="card"><h2>Revenue per day</h2><div id="ch-rev"></div></div>
@@ -601,7 +609,20 @@
   });
   $('logout').addEventListener('click', function () { fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).then(function () { orders = postsData = subs = null; showLogin(); }); });
 
+  // Payment status banner (Live / Test / Not set up)
+  function loadPayStatus() {
+    fetch('/api/biodata/config').then(function (r) { return r.json(); }).then(function (c) {
+      var el = $('pay-status'), key = c.keyId || '';
+      el.hidden = false;
+      if (c.devPayments) { el.className = 'paybar test'; el.innerHTML = '<b>Payments: fake test mode.</b> DEV_PAYMENTS is on, so nothing is really charged. Never use this on the live site.'; }
+      else if (!c.payments) { el.className = 'paybar off'; el.innerHTML = '<b>Payments: not set up.</b> Buyers can\'t purchase premium designs yet. On the VPS run <code>bash ~/livelifetricks/deploy/set-razorpay-keys.sh</code> and paste your Razorpay keys.'; }
+      else if (key.indexOf('rzp_test_') === 0) { el.className = 'paybar test'; el.innerHTML = '<b>Payments: Razorpay TEST mode.</b> Purchases work but no real money is taken (use UPI <code>success@razorpay</code>). Switch to live keys when your account is activated.'; }
+      else { el.className = 'paybar live'; el.innerHTML = '<b>Payments: LIVE.</b> Biodata ₹' + c.prices.biodata + ', invitation ₹' + c.prices.invite + '. Payouts go to the bank account in your Razorpay dashboard.'; }
+    }).catch(function () {});
+  }
+
   function start() {
+    loadPayStatus();
     loadOrders().then(function () {
       var h = location.hash.slice(1);
       show(['overview', 'orders', 'blog', 'subs'].indexOf(h) !== -1 ? h : 'overview');

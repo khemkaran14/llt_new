@@ -203,6 +203,12 @@ for (const { meta, body: rawBody } of sources) {
     siteName: config.siteName,
     siteUrl: config.siteUrl,
     contactEmail: config.contactEmail,
+    // Business details shown on the contact, terms and refund pages (set them in site.config.json)
+    ownerName: esc(config.ownerName || config.siteName),
+    contactDetails: '<ul class="contact-list"><li><strong>Email:</strong> <a href="mailto:' + config.contactEmail + '">' + config.contactEmail + '</a></li>' +
+      (config.phone ? '<li><strong>Phone / WhatsApp:</strong> <a href="tel:' + esc(config.phone.replace(/\s+/g, '')) + '">' + esc(config.phone) + '</a></li>' : '') +
+      (config.postalAddress ? '<li><strong>Address:</strong> ' + esc(config.postalAddress) + '</li>' : '') +
+      '<li><strong>Website owner:</strong> ' + esc(config.ownerName || config.siteName) + '</li></ul>',
     css: asset('css/style.css'),
     year: String(new Date().getFullYear()),
     updated: meta.updated || today,
@@ -231,5 +237,6 @@ const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://w
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /_shell/\n\nSitemap: ' + config.siteUrl + '/sitemap.xml\nSitemap: ' + config.siteUrl + '/blog/sitemap.xml\n');
 console.log('built sitemap.xml with', pages.length, 'pages');
+if (!config.postalAddress || !config.phone) console.log('NOTE: add "postalAddress" and "phone" in site.config.json; Razorpay checks the contact page for them.');
 const missing = TOOLS.filter(t => !built.has(t.path)).map(t => t.path);
 if (missing.length) console.log('NOTE: listed in src/tools.js but no page yet:', missing.join(', '));
