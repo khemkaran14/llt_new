@@ -183,6 +183,11 @@ for (const { meta, body: rawBody } of sources) {
   if (meta.headExtra) head += meta.headExtra + '\n';
   for (const href of meta.externalStyles || []) head += '<link rel="stylesheet" href="' + href + '">\n';
   for (const css of meta.styles || []) head += '<link rel="stylesheet" href="' + asset('css/' + css) + '">\n';
+  // Google Tag Manager (standard snippet). Add GA4 and other tags inside GTM, not here.
+  const gtmOk = /^GTM-[A-Z0-9]+$/.test(config.gtmId || '');
+  if (gtmOk) {
+    head = '<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({"gtm.start":new Date().getTime(),event:"gtm.js"});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!="dataLayer"?"&l="+l:"";j.async=true;j.src="https://www.googletagmanager.com/gtm.js?id="+i+dl;f.parentNode.insertBefore(j,f);})(window,document,"script","dataLayer","' + config.gtmId + '");</script>\n' + head;
+  }
   if (config.ga4Id) {
     head += '<script async src="https://www.googletagmanager.com/gtag/js?id=' + config.ga4Id + '"></script>\n' +
       '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","' + config.ga4Id + '");</script>\n';
@@ -213,6 +218,7 @@ for (const { meta, body: rawBody } of sources) {
     year: String(new Date().getFullYear()),
     updated: meta.updated || today,
     head: head,
+    bodyStart: gtmOk ? '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + config.gtmId + '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>' : '',
     scripts: scripts,
     nav: navHtml(meta.navCurrent || (tool ? tool.cat : (CATEGORIES.find(c => c.path === meta.path) || {}).id)),
     footerCols: footerCols,

@@ -252,6 +252,9 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Server error (' + r.status + ')'); e.code = j.code; throw e; } return j; }); },
         function () { throw new Error('Could not reach the server. Check your internet connection and try again.'); });
   }
+  // Analytics events for Google Tag Manager (no personal details are sent)
+  function track(o) { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(o); } catch (e) { /* ignore */ } }
+
   function sha256(text) {
     var bytes = new TextEncoder().encode(text);
     return crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
@@ -333,7 +336,11 @@
       return fingerprint().then(function (hash) {
         return api('/start', { product: M.product, email: who.email, name: $(M.nameId).value, templateId: t.id, dataHash: hash, consent: who.consent }).then(function (start) {
           if (start.free) return { orderId: start.orderId, token: start.token, tplId: t.id, tier: 'free' };
-          return pay(start, who).then(function (v) { return { orderId: start.orderId, token: v.token, tplId: t.id, tier: 'premium', hash: hash, locked: true }; });
+          return pay(start, who).then(function (v) {
+            track({ ecommerce: null });
+            track({ event: 'purchase', ecommerce: { transaction_id: start.orderId, value: M.price, currency: 'INR', items: [{ item_id: t.id, item_name: t.name, item_category: M.product, price: M.price, quantity: 1 }] } });
+            return { orderId: start.orderId, token: v.token, tplId: t.id, tier: 'premium', hash: hash, locked: true };
+          });
         });
       });
     }).then(function (order) {
@@ -386,7 +393,10 @@
           return fingerprint().then(function (hash) { return api('/download', { orderId: order.orderId, token: order.token, kind: kind, dataHash: hash }); });
         })
         .then(function () { return exportFile(kind); })
-        .then(function () { status('Downloaded ✓ Check your downloads folder.'); })
+        .then(function () {
+          status('Downloaded ✓ Check your downloads folder.');
+          track({ event: 'design_download', product: M.product, design: tpl().id, tier: tpl().tier, file_type: kind });
+        })
         .catch(function (e) {
           if (e.code === 'expired' || e.code === 'changed' || e.code === 'limit') { state.order = null; store.del('order'); preview(); }
           status(e.message, !!e.message);
